@@ -1,0 +1,23 @@
+# Dependencias e builds
+node_modules/
+app/node_modules/
+app/dist/
+dist/
+
+# Variaveis de ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# Logs e caches
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Terraform / IaC locais (futuros projetos)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example

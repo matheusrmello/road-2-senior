@@ -1,0 +1,23 @@
+{
+  "name": "road-to-senior-platform-orchestrator",
+  "description": "Pipeline DAG multi-agente (Neon High Orchestrator + Hydrogen High Specialists) para construir e validar a plataforma Road to Senior em app/.",
+  "entry": "orchestrate_platform.py",
+  "args": {
+    "type": "object",
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["full", "verify_only"],
+        "default": "full",
+        "description": "full executa construcao completa + verificacao; verify_only executa apenas QA e auditoria de paridade."
+      },
+      "worker_model": {
+        "type": "string",
+        "enum": ["flash", "flash_lite", "pro", "inherit"],
+        "default": "flash",
+        "description": "Tier de modelo dos especialistas Hydrogen (padrao: flash)."
+      }
+    },
+    "additionalProperties": false
+  }
+}

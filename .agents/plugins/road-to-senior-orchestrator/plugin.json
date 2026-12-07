@@ -1,0 +1,11 @@
+{
+  "name": "road-to-senior-orchestrator",
+  "displayName": "Road to Senior Orchestrator",
+  "version": "1.0.0",
+  "description": "Orquestrador multi-agente (Neon High) e especialistas paralelos (Hydrogen High) para construir, validar e evoluir a plataforma de estudos Road to Senior.",
+  "suggestedPrompts": [
+    "Orquestre a construção completa da plataforma web em app/ usando os especialistas",
+    "Execute uma auditoria de paridade entre roadmap/*.md e app/src/data/",
+    "Rode o pipeline de verificação DevOps e build da plataforma"
+  ]
+}

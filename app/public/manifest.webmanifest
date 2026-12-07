@@ -1,0 +1,32 @@
+{
+  "name": "Road to Senior — Platform Engineering Study OS",
+  "short_name": "Road2Senior",
+  "description": "Sistema de estudos de 72 semanas, projetos de portfólio, Teste de Fogo, Brag Document e ADRs para Platform Engineering & SRE Sênior.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#06080b",
+  "theme_color": "#06080b",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable any"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

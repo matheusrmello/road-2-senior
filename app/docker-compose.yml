@@ -1,0 +1,13 @@
+services:
+  road-to-senior-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: road-to-senior-web
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    labels:
+      com.roadtosenior.service: "web-platform"
+      com.roadtosenior.description: "Road to Senior - Platform Engineering Study OS"
+      com.roadtosenior.tier: "frontend-spa"
