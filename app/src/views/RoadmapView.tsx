@@ -15,11 +15,15 @@ import {
   Sparkles,
   StickyNote,
   Target,
+  Wrench,
   X,
 } from 'lucide-react';
-import type { PhaseData, PhaseId, WeekItem } from '../types';
+import type { PhaseData, PhaseId, ToolGuideItem, WeekItem } from '../types';
+import { TOOL_GUIDES } from '../data/toolsData';
 
 export type RoadmapFilter = 'all' | 'pending' | 'completed' | 'lab';
+type RoadmapViewMode = 'weeks' | 'tools';
+type ToolPhaseFilter = 'all' | PhaseId;
 
 export interface RoadmapViewProps {
   phases: PhaseData[];
@@ -39,6 +43,21 @@ const FILTER_OPTIONS: { id: RoadmapFilter; label: string }[] = [
   { id: 'lab', label: 'Com Lab' },
 ];
 
+const TOOL_PHASE_FILTERS: { id: ToolPhaseFilter; label: string }[] = [
+  { id: 'all', label: 'Todas' },
+  { id: 'fase-1', label: 'Fase 1' },
+  { id: 'fase-2', label: 'Fase 2' },
+  { id: 'fase-3', label: 'Fase 3' },
+  { id: 'fase-4', label: 'Fase 4' },
+];
+
+const PHASE_LABEL_BY_ID: Record<PhaseId, string> = {
+  'fase-1': 'Fase 1',
+  'fase-2': 'Fase 2',
+  'fase-3': 'Fase 3',
+  'fase-4': 'Fase 4',
+};
+
 function matchesQuery(week: WeekItem, normalizedQuery: string): boolean {
   if (!normalizedQuery) {
     return true;
@@ -56,6 +75,23 @@ function matchesQuery(week: WeekItem, normalizedQuery: string): boolean {
   return haystack.includes(normalizedQuery);
 }
 
+function matchesToolQuery(tool: ToolGuideItem, normalizedQuery: string): boolean {
+  if (!normalizedQuery) {
+    return true;
+  }
+  const haystack = [
+    tool.name,
+    tool.category,
+    tool.summary,
+    tool.whenToUse,
+    ...tool.keyConcepts,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return haystack.includes(normalizedQuery);
+}
+
 export function RoadmapView({
   phases,
   selectedPhaseId,
@@ -66,10 +102,40 @@ export function RoadmapView({
   onSetWeekNote,
   onFocusPhase,
 }: RoadmapViewProps) {
+  const [viewMode, setViewMode] = useState<RoadmapViewMode>('weeks');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<RoadmapFilter>('all');
   const [showContextSummary, setShowContextSummary] = useState<boolean>(true);
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
+  const [toolSearchQuery, setToolSearchQuery] = useState<string>('');
+  const [toolPhaseFilter, setToolPhaseFilter] = useState<ToolPhaseFilter>('all');
+  const [toolCategoryFilter, setToolCategoryFilter] = useState<string>('all');
+
+  const toolCategories = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const tool of TOOL_GUIDES) {
+      if (!seen.has(tool.category)) {
+        seen.add(tool.category);
+        list.push(tool.category);
+      }
+    }
+    return list;
+  }, []);
+
+  const normalizedToolQuery = toolSearchQuery.trim().toLowerCase();
+
+  const filteredTools = useMemo(() => {
+    return TOOL_GUIDES.filter((tool) => {
+      if (toolPhaseFilter !== 'all' && tool.phaseId !== toolPhaseFilter) {
+        return false;
+      }
+      if (toolCategoryFilter !== 'all' && tool.category !== toolCategoryFilter) {
+        return false;
+      }
+      return matchesToolQuery(tool, normalizedToolQuery);
+    });
+  }, [toolPhaseFilter, toolCategoryFilter, normalizedToolQuery]);
 
   const activePhase = useMemo(
     () => phases.find((p) => p.id === selectedPhaseId) ?? phases[0],
@@ -172,8 +238,40 @@ export function RoadmapView({
 
   return (
     <div className="stack-lg">
-      {/* Navegacao das 4 Fases */}
-      <section className="stack-sm" aria-label="Selecionar fase do roadmap">
+      {/* Alternancia Trilha por Semanas vs Guia de Ferramentas */}
+      <section className="card row-between" style={{ flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="tabs" role="group" aria-label="Modo de visualização do Roadmap">
+          <button
+            type="button"
+            className={`tab-btn row ${viewMode === 'weeks' ? 'tab-btn-active' : ''}`}
+            aria-pressed={viewMode === 'weeks'}
+            onClick={() => setViewMode('weeks')}
+          >
+            <BookOpen size={14} aria-hidden="true" />
+            <span>Trilha por Semanas</span>
+          </button>
+          <button
+            type="button"
+            className={`tab-btn row ${viewMode === 'tools' ? 'tab-btn-active' : ''}`}
+            aria-pressed={viewMode === 'tools'}
+            onClick={() => setViewMode('tools')}
+          >
+            <Wrench size={14} aria-hidden="true" />
+            <span>Ferramentas, Docs &amp; Tutoriais ({TOOL_GUIDES.length})</span>
+          </button>
+        </div>
+
+        <span className="cli-pill">
+          {viewMode === 'weeks'
+            ? `roadmap --phase=${activePhase.id}`
+            : `tools --count=${filteredTools.length}/${TOOL_GUIDES.length}`}
+        </span>
+      </section>
+
+      {viewMode === 'weeks' ? (
+        <>
+          {/* Navegacao das 4 Fases */}
+          <section className="stack-sm" aria-label="Selecionar fase do roadmap">
         <div
           className="grid-4"
           role="tablist"
@@ -682,6 +780,217 @@ export function RoadmapView({
             </ul>
           </section>
         )}
+        </>
+      ) : (
+        /* Modo Guia de Ferramentas, Docs & Tutoriais */
+        <div className="stack-lg">
+          <section className="card stack-md" aria-label="Filtros do Guia de Ferramentas">
+            <div className="stack-xs">
+              <div className="row">
+                <Wrench size={18} color="var(--accent)" aria-hidden="true" />
+                <h2 className="card-title">
+                  Guia de Ferramentas, Documentação Oficial &amp; Tutoriais
+                </h2>
+              </div>
+              <p className="text-xs muted">
+                Referência rápida com trade-offs de quando usar cada tecnologia, conceitos
+                cobrados em produção/entrevistas Sênior e links diretos para estudo.
+              </p>
+            </div>
+
+            <div className="field">
+              <label htmlFor="tools-search-input" className="sr-only">
+                Buscar ferramenta, conceito ou trade-off
+              </label>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <Search
+                  size={16}
+                  color="var(--text-muted)"
+                  style={{ position: 'absolute', left: '0.75rem', pointerEvents: 'none' }}
+                  aria-hidden="true"
+                />
+                <input
+                  id="tools-search-input"
+                  type="search"
+                  className="input"
+                  style={{
+                    paddingLeft: '2.25rem',
+                    paddingRight: toolSearchQuery ? '2.25rem' : undefined,
+                  }}
+                  placeholder="Buscar por ferramenta, conceito ou trade-off (ex.: Karpenter, eBPF, OTel, IAM)..."
+                  value={toolSearchQuery}
+                  onChange={(e) => setToolSearchQuery(e.target.value)}
+                />
+                {toolSearchQuery && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{
+                      position: 'absolute',
+                      right: '0.25rem',
+                      minHeight: '32px',
+                      padding: '0 0.45rem',
+                    }}
+                    aria-label="Limpar busca de ferramentas"
+                    onClick={() => setToolSearchQuery('')}
+                  >
+                    <X size={14} aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="stack-xs">
+              <div className="label">Filtrar por Fase</div>
+              <div className="row-wrap" role="group" aria-label="Filtrar ferramentas por fase">
+                {TOOL_PHASE_FILTERS.map((opt) => {
+                  const active = toolPhaseFilter === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                      aria-pressed={active}
+                      onClick={() => setToolPhaseFilter(opt.id)}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="stack-xs">
+              <div className="label">Filtrar por Categoria</div>
+              <div className="row-wrap" role="group" aria-label="Filtrar ferramentas por categoria">
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    toolCategoryFilter === 'all' ? 'btn-primary' : 'btn-secondary'
+                  }`}
+                  aria-pressed={toolCategoryFilter === 'all'}
+                  onClick={() => setToolCategoryFilter('all')}
+                >
+                  Todas ({TOOL_GUIDES.length})
+                </button>
+                {toolCategories.map((cat) => {
+                  const active = toolCategoryFilter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      className={`btn btn-sm ${active ? 'btn-primary' : 'btn-secondary'}`}
+                      aria-pressed={active}
+                      onClick={() => setToolCategoryFilter(cat)}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
+          {filteredTools.length === 0 ? (
+            <div className="empty-state stack-sm">
+              <p className="text-sm">
+                Nenhuma ferramenta encontrada para os filtros selecionados.
+              </p>
+              <div>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    setToolSearchQuery('');
+                    setToolPhaseFilter('all');
+                    setToolCategoryFilter('all');
+                  }}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  <span>Limpar filtros</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <section className="grid-2" aria-label="Catálogo de ferramentas e tutoriais">
+              {filteredTools.map((tool) => (
+                <article key={tool.id} className="card stack-md">
+                  <div className="stack-xs">
+                    <div className="row-wrap">
+                      <span className="badge badge-neutral">{tool.category}</span>
+                      <span className="badge badge-accent mono">
+                        {PHASE_LABEL_BY_ID[tool.phaseId]}
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+                      {tool.name}
+                    </h3>
+                    <p className="text-sm muted">{tool.summary}</p>
+                  </div>
+
+                  <div className="callout callout-info">
+                    <Sparkles
+                      size={16}
+                      color="var(--accent)"
+                      style={{ flexShrink: 0, marginTop: '2px' }}
+                      aria-hidden="true"
+                    />
+                    <div className="stack-xs text-xs">
+                      <strong>Quando usar (Trade-off)</strong>
+                      <p className="muted">{tool.whenToUse}</p>
+                    </div>
+                  </div>
+
+                  <div className="stack-xs">
+                    <div className="label">Conceitos-chave &amp; Comandos</div>
+                    <div className="stack-xs">
+                      {tool.keyConcepts.map((concept) => (
+                        <div
+                          key={concept}
+                          className="card-elevated mono text-xs"
+                          style={{
+                            padding: '0.45rem 0.65rem',
+                            lineHeight: 1.45,
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {concept}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div
+                    className="row-wrap"
+                    style={{ marginTop: 'auto', paddingTop: '0.25rem' }}
+                  >
+                    <a
+                      href={tool.officialDocsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-primary btn-sm"
+                    >
+                      <BookOpen size={14} aria-hidden="true" />
+                      <span>Documentação Oficial</span>
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+
+                    <a
+                      href={tool.tutorialUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <span>{tool.tutorialLabel}</span>
+                      <ExternalLink size={12} aria-hidden="true" />
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </section>
+          )}
+        </div>
+      )}
     </div>
   );
 }

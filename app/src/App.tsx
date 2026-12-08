@@ -15,6 +15,7 @@ import {
   SENIOR_PROJECT_MANDATES,
 } from './data/projectsData';
 import { FIRE_TEST_QUESTIONS } from './data/fireTestData';
+import { QUIZ_CATEGORIES, QUIZ_QUESTIONS } from './data/quizData';
 import { useStudyStore } from './hooks/useStudyStore';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { Layout } from './components/Layout';
@@ -24,6 +25,7 @@ import { DashboardView } from './views/DashboardView';
 import { RoadmapView } from './views/RoadmapView';
 import { ProjectsView } from './views/ProjectsView';
 import { FireTestView } from './views/FireTestView';
+import { QuizView } from './views/QuizView';
 import { CareerView } from './views/CareerView';
 import type { AdrDraftTrigger } from './views/CareerView';
 
@@ -272,6 +274,83 @@ function StudyPlatformApp() {
     </button>
   );
 
+  const renderActiveView = (): ReactNode => {
+    switch (activeTab) {
+      case 'dashboard':
+        return (
+          <DashboardView
+            state={store.state}
+            currentWeekMinutes={store.currentWeekMinutes}
+            weeklyStreak={store.weeklyStreak}
+            phases={ROADMAP_PHASES}
+            projects={PORTFOLIO_PROJECTS}
+            fireQuestions={FIRE_TEST_QUESTIONS}
+            quizQuestions={QUIZ_QUESTIONS}
+            onNavigate={handleNavigate}
+            onStartFocus={handleStartFocus}
+          />
+        );
+      case 'roadmap':
+        return (
+          <RoadmapView
+            phases={ROADMAP_PHASES}
+            selectedPhaseId={selectedPhaseId}
+            onSelectPhase={setSelectedPhaseId}
+            completedWeeks={store.state.completedWeeks}
+            weekNotes={store.state.weekNotes}
+            onToggleWeek={store.toggleWeek}
+            onSetWeekNote={store.setWeekNote}
+            onFocusPhase={handleStartFocus}
+          />
+        );
+      case 'projects':
+        return (
+          <ProjectsView
+            projects={PORTFOLIO_PROJECTS}
+            mandates={SENIOR_PROJECT_MANDATES}
+            completedProjectChecks={store.state.completedProjectChecks}
+            projectRepoUrls={store.state.projectRepoUrls}
+            adrs={store.state.adrs}
+            onToggleProjectCheck={store.toggleProjectCheck}
+            onSetProjectRepoUrl={store.setProjectRepoUrl}
+            onCreateAdrForProject={handleCreateAdrForProject}
+            onNavigatePhase={(phaseId) => handleNavigate('roadmap', phaseId)}
+          />
+        );
+      case 'firetest':
+        return (
+          <FireTestView
+            questions={FIRE_TEST_QUESTIONS}
+            ratings={store.state.fireTestRatings}
+            onRateQuestion={store.setFireTestRating}
+          />
+        );
+      case 'quiz':
+        return (
+          <QuizView
+            categories={QUIZ_CATEGORIES}
+            questions={QUIZ_QUESTIONS}
+            quizAnswers={store.state.quizAnswers}
+            onRecordAnswer={store.recordQuizAnswer}
+            onResetProgress={store.resetQuizProgress}
+          />
+        );
+      case 'career':
+        return (
+          <CareerView
+            bragEntries={store.state.bragEntries}
+            adrs={store.state.adrs}
+            projects={PORTFOLIO_PROJECTS}
+            adrDraft={adrDraft}
+            onAddBragEntry={store.addBragEntry}
+            onDeleteBragEntry={store.deleteBragEntry}
+            onSaveAdr={store.saveAdr}
+            onDeleteAdr={store.deleteAdr}
+          />
+        );
+    }
+  };
+
   return (
     <>
       <Layout
@@ -290,66 +369,7 @@ function StudyPlatformApp() {
         sidebarSlot={sidebarSlot}
         headerAction={headerAction}
       >
-        {activeTab === 'dashboard' && (
-          <DashboardView
-            state={store.state}
-            currentWeekMinutes={store.currentWeekMinutes}
-            weeklyStreak={store.weeklyStreak}
-            phases={ROADMAP_PHASES}
-            projects={PORTFOLIO_PROJECTS}
-            fireQuestions={FIRE_TEST_QUESTIONS}
-            onNavigate={handleNavigate}
-            onStartFocus={handleStartFocus}
-          />
-        )}
-
-        {activeTab === 'roadmap' && (
-          <RoadmapView
-            phases={ROADMAP_PHASES}
-            selectedPhaseId={selectedPhaseId}
-            onSelectPhase={setSelectedPhaseId}
-            completedWeeks={store.state.completedWeeks}
-            weekNotes={store.state.weekNotes}
-            onToggleWeek={store.toggleWeek}
-            onSetWeekNote={store.setWeekNote}
-            onFocusPhase={handleStartFocus}
-          />
-        )}
-
-        {activeTab === 'projects' && (
-          <ProjectsView
-            projects={PORTFOLIO_PROJECTS}
-            mandates={SENIOR_PROJECT_MANDATES}
-            completedProjectChecks={store.state.completedProjectChecks}
-            projectRepoUrls={store.state.projectRepoUrls}
-            adrs={store.state.adrs}
-            onToggleProjectCheck={store.toggleProjectCheck}
-            onSetProjectRepoUrl={store.setProjectRepoUrl}
-            onCreateAdrForProject={handleCreateAdrForProject}
-            onNavigatePhase={(phaseId) => handleNavigate('roadmap', phaseId)}
-          />
-        )}
-
-        {activeTab === 'firetest' && (
-          <FireTestView
-            questions={FIRE_TEST_QUESTIONS}
-            ratings={store.state.fireTestRatings}
-            onRateQuestion={store.setFireTestRating}
-          />
-        )}
-
-        {activeTab === 'career' && (
-          <CareerView
-            bragEntries={store.state.bragEntries}
-            adrs={store.state.adrs}
-            projects={PORTFOLIO_PROJECTS}
-            adrDraft={adrDraft}
-            onAddBragEntry={store.addBragEntry}
-            onDeleteBragEntry={store.deleteBragEntry}
-            onSaveAdr={store.saveAdr}
-            onDeleteAdr={store.deleteAdr}
-          />
-        )}
+        {renderActiveView()}
       </Layout>
 
       {/* Modal de Focus Timer (acessivel no mobile e historico no desktop) */}

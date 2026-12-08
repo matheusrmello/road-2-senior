@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   Briefcase,
+  ClipboardCheck,
   Download,
   Flame,
   FolderGit2,
@@ -25,6 +26,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { id: 'roadmap', label: 'Roadmap', mobileLabel: 'Roadmap' },
   { id: 'projects', label: 'Projetos', mobileLabel: 'Projetos' },
   { id: 'firetest', label: 'Teste de Fogo', mobileLabel: 'Fogo' },
+  { id: 'quiz', label: 'Questionários', mobileLabel: 'Quiz' },
   { id: 'career', label: 'Carreira & ADRs', mobileLabel: 'Carreira' },
 ];
 
@@ -54,6 +56,8 @@ function renderTabIcon(tab: NavTab, size: number): ReactNode {
       return <FolderGit2 size={size} aria-hidden="true" />;
     case 'firetest':
       return <Flame size={size} aria-hidden="true" />;
+    case 'quiz':
+      return <ClipboardCheck size={size} aria-hidden="true" />;
     case 'career':
       return <Briefcase size={size} aria-hidden="true" />;
   }

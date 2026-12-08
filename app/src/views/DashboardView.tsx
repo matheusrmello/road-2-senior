@@ -4,6 +4,7 @@ import {
   Award,
   Briefcase,
   CheckCircle2,
+  ClipboardCheck,
   Clock,
   DollarSign,
   Flame,
@@ -21,6 +22,7 @@ import type {
   PhaseData,
   PhaseId,
   PortfolioProject,
+  QuizQuestion,
   StudyState,
   WeekItem,
 } from '../types';
@@ -33,6 +35,7 @@ export interface DashboardViewProps {
   phases: PhaseData[];
   projects: PortfolioProject[];
   fireQuestions: FireTestQuestion[];
+  quizQuestions?: QuizQuestion[];
   onNavigate: (tab: NavTab, targetId?: string) => void;
   onStartFocus?: (phaseId?: PhaseId) => void;
 }
@@ -94,6 +97,7 @@ export function DashboardView({
   phases,
   projects,
   fireQuestions,
+  quizQuestions,
   onNavigate,
   onStartFocus,
 }: DashboardViewProps) {
@@ -219,6 +223,39 @@ export function DashboardView({
 
     return { master, explain, stuck, unrated, total, readyPct };
   }, [fireQuestions, state.fireTestRatings]);
+
+  const quizMetrics = useMemo(() => {
+    let total = 0;
+    let answered = 0;
+    let correct = 0;
+
+    if (quizQuestions) {
+      total = quizQuestions.length;
+      for (const question of quizQuestions) {
+        const record = state.quizAnswers[question.id];
+        if (record) {
+          answered += 1;
+          if (record.isCorrect) {
+            correct += 1;
+          }
+        }
+      }
+    } else {
+      const records = Object.values(state.quizAnswers);
+      total = records.length;
+      answered = records.length;
+      for (const record of records) {
+        if (record.isCorrect) {
+          correct += 1;
+        }
+      }
+    }
+
+    const accuracyPct =
+      answered > 0 ? Math.round((correct / answered) * 100) : 0;
+
+    return { total, answered, correct, accuracyPct };
+  }, [quizQuestions, state.quizAnswers]);
 
   return (
     <div className="stack-lg">
@@ -475,8 +512,8 @@ export function DashboardView({
         </div>
       </section>
 
-      {/* Resumo Projetos, Teste de Fogo e Carreira */}
-      <section className="grid-3" aria-label="Resumo dos módulos">
+      {/* Resumo Projetos, Teste de Fogo, Questionarios e Carreira */}
+      <section className="grid-2" aria-label="Resumo dos módulos">
         <div className="card stack-sm">
           <div className="row-between">
             <div className="row">
@@ -536,6 +573,40 @@ export function DashboardView({
             onClick={() => onNavigate('firetest')}
           >
             <span>Treinar Perguntas</span>
+            <ArrowRight size={14} aria-hidden="true" />
+          </button>
+        </div>
+
+        <div className="card stack-sm">
+          <div className="row-between">
+            <div className="row">
+              <ClipboardCheck size={18} color="var(--accent)" aria-hidden="true" />
+              <h3 className="card-title">Questionários Técnicos</h3>
+            </div>
+            <span className="badge badge-accent mono">
+              {quizMetrics.answered}
+              {quizQuestions ? `/${quizMetrics.total}` : ''}
+            </span>
+          </div>
+          <p className="text-xs muted">
+            {quizMetrics.answered} respondidas · {quizMetrics.correct} acertos (
+            <span className="mono">{quizMetrics.accuracyPct}%</span> de precisão).
+          </p>
+          <div className="progress-track">
+            <div
+              className={`progress-fill ${
+                quizMetrics.accuracyPct >= 75 ? 'progress-fill-success' : ''
+              }`}
+              style={{ width: `${quizMetrics.accuracyPct}%` }}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            style={{ marginTop: 'auto' }}
+            onClick={() => onNavigate('quiz')}
+          >
+            <span>Abrir Questionários</span>
             <ArrowRight size={14} aria-hidden="true" />
           </button>
         </div>

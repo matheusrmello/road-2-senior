@@ -7,6 +7,7 @@ import type {
   BragEntry,
   MasteryLevel,
   PhaseId,
+  QuizAnswerRecord,
   StudySession,
   StudyState,
   ThemeMode,
@@ -55,6 +56,7 @@ export function createDefaultState(): StudyState {
     completedProjectChecks: {},
     projectRepoUrls: {},
     fireTestRatings: {},
+    quizAnswers: {},
     studySessions: [],
     bragEntries: [],
     adrs: [],
@@ -151,6 +153,36 @@ function sanitizeFireTestRatings(value: unknown): Record<string, MasteryLevel> {
       VALID_MASTERY_LEVELS.has(item as MasteryLevel)
     ) {
       result[key] = item as MasteryLevel;
+    }
+  }
+  return result;
+}
+
+function sanitizeQuizAnswers(
+  value: unknown
+): Record<string, QuizAnswerRecord> {
+  if (!isPlainObject(value)) {
+    return {};
+  }
+  const result: Record<string, QuizAnswerRecord> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (!isPlainObject(item)) {
+      continue;
+    }
+    if (
+      typeof item.selectedIndex === 'number' &&
+      Number.isInteger(item.selectedIndex) &&
+      item.selectedIndex >= 0 &&
+      typeof item.isCorrect === 'boolean'
+    ) {
+      result[key] = {
+        selectedIndex: item.selectedIndex,
+        isCorrect: item.isCorrect,
+        answeredAtIso:
+          typeof item.answeredAtIso === 'string' && item.answeredAtIso.length > 0
+            ? item.answeredAtIso
+            : new Date().toISOString(),
+      };
     }
   }
   return result;
@@ -322,6 +354,7 @@ function normalizeState(raw: unknown): StudyState {
     completedProjectChecks: sanitizeBooleanMap(raw.completedProjectChecks),
     projectRepoUrls: sanitizeStringMap(raw.projectRepoUrls),
     fireTestRatings: sanitizeFireTestRatings(raw.fireTestRatings),
+    quizAnswers: sanitizeQuizAnswers(raw.quizAnswers ?? {}),
     studySessions: sanitizeStudySessions(raw.studySessions),
     bragEntries: sanitizeBragEntries(raw.bragEntries),
     adrs: sanitizeAdrs(raw.adrs),
@@ -361,6 +394,12 @@ export interface UseStudyStoreReturn {
   toggleProjectCheck: (criterionId: string) => void;
   setProjectRepoUrl: (projectId: string, url: string) => void;
   setFireTestRating: (questionId: string, rating: MasteryLevel) => void;
+  recordQuizAnswer: (
+    questionId: string,
+    selectedIndex: number,
+    isCorrect: boolean
+  ) => void;
+  resetQuizProgress: (questionIds?: string[]) => void;
   addStudySession: (
     session: Omit<StudySession, 'id' | 'dateIso' | 'weekKey'>
   ) => void;
@@ -546,6 +585,45 @@ export function useStudyStore(): UseStudyStoreReturn {
     []
   );
 
+  const recordQuizAnswer = useCallback(
+    (questionId: string, selectedIndex: number, isCorrect: boolean) => {
+      setState((prev) => ({
+        ...prev,
+        quizAnswers: {
+          ...prev.quizAnswers,
+          [questionId]: {
+            selectedIndex,
+            isCorrect,
+            answeredAtIso: new Date().toISOString(),
+          },
+        },
+      }));
+    },
+    []
+  );
+
+  const resetQuizProgress = useCallback((questionIds?: string[]) => {
+    setState((prev) => {
+      if (questionIds === undefined) {
+        return {
+          ...prev,
+          quizAnswers: {},
+        };
+      }
+      const toRemove = new Set(questionIds);
+      const nextQuizAnswers: Record<string, QuizAnswerRecord> = {};
+      for (const [id, record] of Object.entries(prev.quizAnswers)) {
+        if (!toRemove.has(id)) {
+          nextQuizAnswers[id] = record;
+        }
+      }
+      return {
+        ...prev,
+        quizAnswers: nextQuizAnswers,
+      };
+    });
+  }, []);
+
   const addStudySession = useCallback(
     (session: Omit<StudySession, 'id' | 'dateIso' | 'weekKey'>) => {
       const duration = Math.max(1, Math.round(session.durationMinutes));
@@ -644,6 +722,7 @@ export function useStudyStore(): UseStudyStoreReturn {
       if (
         typeof parsed.schemaVersion !== 'number' &&
         !isPlainObject(parsed.completedWeeks) &&
+        !isPlainObject(parsed.quizAnswers) &&
         !Array.isArray(parsed.studySessions)
       ) {
         return {
@@ -684,6 +763,8 @@ export function useStudyStore(): UseStudyStoreReturn {
     toggleProjectCheck,
     setProjectRepoUrl,
     setFireTestRating,
+    recordQuizAnswer,
+    resetQuizProgress,
     addStudySession,
     deleteStudySession,
     addBragEntry,

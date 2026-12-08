@@ -132,7 +132,69 @@ export interface AdrRecord {
   metrics: string;
 }
 
-export type NavTab = 'dashboard' | 'roadmap' | 'projects' | 'firetest' | 'career';
+export type QuizCategory =
+  | 'platform-tools'
+  | 'architecture-system-design'
+  | 'terraform'
+  | 'observability'
+  | 'networking'
+  | 'aws'
+  | 'cicd-gitops'
+  | 'kubernetes'
+  | 'ai-devops'
+  | 'cncf-exams';
+
+export type QuizDifficulty = 'Pleno' | 'Senior' | 'Staff';
+
+export type CncfExamTag =
+  | 'KCNA'
+  | 'KCSA'
+  | 'CKA'
+  | 'CKAD'
+  | 'CKS'
+  | 'PCA'
+  | 'ICA'
+  | 'CGOA';
+
+export interface StudyLink {
+  label: string;
+  url: string;
+}
+
+export interface ToolGuideItem {
+  id: string;
+  name: string;
+  category: string;
+  phaseId: PhaseId;
+  summary: string;
+  whenToUse: string;
+  keyConcepts: string[];
+  officialDocsUrl: string;
+  tutorialLabel: string;
+  tutorialUrl: string;
+}
+
+export interface QuizQuestion {
+  id: string;
+  category: QuizCategory;
+  difficulty: QuizDifficulty;
+  cncfExam?: CncfExamTag;
+  phaseId?: PhaseId;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  keyTakeaway: string;
+  studyLinks?: StudyLink[];
+}
+
+export interface QuizAnswerRecord {
+  selectedIndex: number;
+  isCorrect: boolean;
+  answeredAtIso: string;
+}
+
+export type NavTab = 'dashboard' | 'roadmap' | 'projects' | 'firetest' | 'quiz' | 'career';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -145,6 +207,7 @@ export interface StudyState {
   completedProjectChecks: Record<string, boolean>;
   projectRepoUrls: Record<string, string>;
   fireTestRatings: Record<string, MasteryLevel>;
+  quizAnswers: Record<string, QuizAnswerRecord>;
   studySessions: StudySession[];
   bragEntries: BragEntry[];
   adrs: AdrRecord[];

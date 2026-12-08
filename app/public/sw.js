@@ -1,4 +1,4 @@
-const CACHE_NAME = 'road-to-senior-cache-v2';
+const CACHE_NAME = 'road-to-senior-cache-v3';
 
 const PRECACHE_URLS = [
   '/',
